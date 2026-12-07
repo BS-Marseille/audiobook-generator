@@ -17,6 +17,6 @@ Un seul dépôt (monorepo) :
 - chaque dossier a ses propres dépendances.
 
 ## Conséquences
-- Branches courtes préfixées par la partie (`web/…`, `etl/…`, `ia/…`). Branches permanentes : voir la décision 0002.
+- Branches : voir la décision 0002.
 - Nom provisoire du dépôt : `audiobook-generator` (nom de l'appli à venir, peut-être « Sonolivre » ;
   renommer le dépôt ne casse pas les liens).

@@ -36,5 +36,7 @@ Le lancement par Docker Compose arrive avec `infra/`.
 
 ## Contribuer
 
-Voir [docs/contribuer.md](docs/contribuer.md) : `main` (stable) et `dev` (travail commun) ; une branche
-courte par tâche depuis `dev`, relue par l'autre membre de l'équipe ; deux validations pour passer en `main`.
+Voir [docs/contribuer.md](docs/contribuer.md) :
+- `main` (stable) et `dev` (travail commun) ;
+- une branche courte par tâche depuis `dev`, nommée `<partie>/<type>/<fonctionnalité>/<personne>` ;
+- une validation par l'autre membre de l'équipe pour entrer dans `dev`, deux pour passer en `main`.

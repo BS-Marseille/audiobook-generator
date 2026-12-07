@@ -5,7 +5,8 @@ Date : 2026-12-07 — Statut : adoptée (complète la décision 0001 sur les bra
 ## Décision
 - Deux branches permanentes : `main` (stable) et `dev` (travail commun). Aucun push direct sur l'une
   ou l'autre, ni force-push, ni suppression.
-- Les tâches partent de `dev` sur une branche courte (`web/…`, `etl/…`, `ia/…`) et y reviennent par PR.
+- Les tâches partent de `dev` sur une branche courte nommée `<partie>/<type>/<fonctionnalité>/<personne>`
+  (ex. `web/dev/page-catalogue/damien-13`, type `dev`, `test` ou `fix`) et y reviennent par PR.
 - **PR vers `dev`** : une approbation d'un propriétaire du dossier (l'autre membre de l'équipe) ou de
   l'administrateur.
 - **PR de `dev` vers `main`** : deux approbations.

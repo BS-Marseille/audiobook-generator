@@ -5,8 +5,21 @@ Deux branches permanentes, où l'on ne pousse jamais directement :
 - `main` : la version stable ;
 - `dev` : la branche de travail commune, où arrivent les tâches terminées.
 
-Pour chaque tâche, une branche courte **partant de `dev`**, préfixée par la partie concernée :
-`web/page-catalogue`, `etl/parseur-epub`, `ia/api-tts`, `infra/…`, `docs/…`.
+Pour chaque tâche, une branche courte **partant de `dev`**, nommée ainsi :
+
+```
+<partie>/<type>/<fonctionnalité>/<personne>
+```
+
+| Élément | Valeurs |
+|---|---|
+| partie | `web`, `etl`, `ia`, `contracts`, `infra`, `docs` |
+| type | `dev` (développement), `test` (tests), `fix` (correction) |
+| fonctionnalité | quelques mots en minuscules, reliés par des tirets |
+| personne | le pseudo GitHub de la personne, en minuscules |
+
+Exemples : `web/dev/page-catalogue/damien-13`, `etl/test/parseur-epub/<pseudo>`,
+`ia/fix/coupure-fin-de-phrase/<pseudo>`.
 
 Pas de branche permanente par équipe : elle s'écarterait de `dev` et la fusion deviendrait pénible.
 Ce sont les dossiers et le fichier `CODEOWNERS` qui séparent les équipes.
