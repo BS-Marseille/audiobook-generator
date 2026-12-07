@@ -44,6 +44,9 @@ Dépôt → **Settings → Rules → Rulesets → New branch ruleset**. Deux rè
     - **Dismiss stale pull request approvals when new commits are pushed**
     - **Require review from Code Owners**
     - **Require approval of the most recent reviewable push**
+  - **Require status checks to pass**
+    - **Require branches to be up to date before merging**
+    - Add checks → **Résultat du CI** (il n'apparaît qu'après un premier passage du CI)
 
 ### Règle « main »
 - Enforcement status : **Active**
@@ -56,6 +59,9 @@ Dépôt → **Settings → Rules → Rulesets → New branch ruleset**. Deux rè
     - Required approvals : **2**
     - **Dismiss stale pull request approvals when new commits are pushed**
     - **Require approval of the most recent reviewable push**
+  - **Require status checks to pass**
+    - **Require branches to be up to date before merging**
+    - Add checks → **Résultat du CI** (il n'apparaît qu'après un premier passage du CI)
 
 ## 4. Réglages généraux conseillés
 **Settings → General → Pull Requests** :

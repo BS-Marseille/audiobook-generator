@@ -1,0 +1,9 @@
+# Règles de style Python communes aux trois parties (web, etl, ia).
+target-version = "py312"
+line-length = 100
+extend-exclude = ["**/migrations/**"]
+
+[lint]
+# E/W : style, F : erreurs (variables inutilisées…), I : ordre des imports,
+# B : pièges courants, UP : syntaxe Python moderne
+select = ["E", "W", "F", "I", "B", "UP"]
