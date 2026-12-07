@@ -1,0 +1,35 @@
+# Contribuer
+
+## Branches
+Deux branches permanentes, où l'on ne pousse jamais directement :
+- `main` : la version stable ;
+- `dev` : la branche de travail commune, où arrivent les tâches terminées.
+
+Pour chaque tâche, une branche courte **partant de `dev`**, préfixée par la partie concernée :
+`web/page-catalogue`, `etl/parseur-epub`, `ia/api-tts`, `infra/…`, `docs/…`.
+
+Pas de branche permanente par équipe : elle s'écarterait de `dev` et la fusion deviendrait pénible.
+Ce sont les dossiers et le fichier `CODEOWNERS` qui séparent les équipes.
+
+## Valider une tâche (PR vers `dev`)
+- La personne qui a fait le travail pousse sa branche et ouvre une PR vers `dev`.
+- **Une approbation** suffit, venant :
+  - d'un autre membre de l'équipe propriétaire du dossier (dans une équipe de deux, chacun relit l'autre),
+  - ou de l'administrateur du dépôt.
+- On ne valide jamais sa propre PR (GitHub l'interdit).
+- Une modification qui touche deux parties (ex. un contrat et le web qui l'utilise) passe dans **une seule** PR.
+
+## Passer en version stable (PR de `dev` vers `main`)
+- Quand un ensemble est stable, une PR de `dev` vers `main`.
+- **Deux approbations** de personnes différentes sont nécessaires.
+
+Les règles appliquées sur GitHub sont décrites dans [regles-github.md](regles-github.md).
+
+## Roadmap par équipe
+Chaque équipe met à jour le `ROADMAP.md` de son dossier (`web/`, `etl/`, `ia/`) dans la même PR que le
+travail : ce qui est fait, ce qui est en cours, ce qui reste à faire, ce qui bloque.
+
+## Ce qui ne va jamais dans le dépôt
+- les secrets (`.env`) : seul `.env.example` est commité ;
+- les poids des modèles et les fichiers audio ;
+- les données brutes ou produites par l'ETL.
