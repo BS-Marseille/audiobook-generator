@@ -16,10 +16,20 @@ Les équipes GitHub n'existent que dans une **organisation**.
 5. Dans `.github/CODEOWNERS`, remplacer les propriétaires par `@<organisation>/equipe-…` (gardés en
    commentaire dans le fichier).
 
-> Les règles de protection d'un dépôt **privé** demandent une offre payante (GitHub Team pour une
-> organisation). Avec l'offre gratuite, elles ne fonctionnent que sur un dépôt public.
+## 2. Dépôt public
+Le dépôt est **public** : c'est ce qui permet d'avoir les règles de protection avec l'offre gratuite
+(sur un dépôt privé, elles demandent une offre payante).
 
-## 2. Règles des branches
+Dépôt → **Settings → General → Danger Zone → Change repository visibility → Public**.
+
+Tout le monde peut alors lire le code et tout l'historique. Ne jamais commiter :
+- de secret (`.env`, clé, mot de passe) ;
+- de livre, de texte extrait, d'audio ni de poids de modèle (droits d'auteur, taille) ;
+- de donnée personnelle (adhérents des bibliothèques, adresses…).
+
+Sans licence, le code reste « tous droits réservés » : on peut le lire mais pas le réutiliser.
+
+## 3. Règles des branches
 Dépôt → **Settings → Rules → Rulesets → New branch ruleset**. Deux règles :
 
 ### Règle « dev »
@@ -47,10 +57,11 @@ Dépôt → **Settings → Rules → Rulesets → New branch ruleset**. Deux rè
     - **Dismiss stale pull request approvals when new commits are pushed**
     - **Require approval of the most recent reviewable push**
 
-## 3. Réglages généraux conseillés
+## 4. Réglages généraux conseillés
 **Settings → General → Pull Requests** :
 - cocher **Automatically delete head branches** (les branches courtes disparaissent après fusion).
 
 **Settings → Code security** :
-- activer **Secret scanning** et **Push protection** si l'offre le permet (bloque un push contenant une clé) ;
+- activer **Secret scanning** et **Push protection** (gratuits pour un dépôt public : bloquent un push
+  contenant une clé) ;
 - activer **Dependabot alerts**.

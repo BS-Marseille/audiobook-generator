@@ -15,4 +15,6 @@ Date : 2026-12-07 — Statut : adoptée (complète la décision 0001 sur les bra
 ## Conséquences
 - `CODEOWNERS` désigne, pour chaque dossier, l'équipe concernée et l'administrateur.
 - Les équipes GitHub n'existent que dans une organisation : le dépôt doit y être transféré.
+- Le dépôt est **public** : les règles de protection marchent ainsi avec l'offre gratuite. Aucun secret,
+  livre, audio ni donnée personnelle ne doit jamais y entrer.
 - Le détail des réglages est dans [../regles-github.md](../regles-github.md).
