@@ -1,0 +1,123 @@
+# Vérifications automatiques des PR vers dev et main, et de chaque arrivée sur ces branches.
+# La règle GitHub n'exige qu'un seul contrôle : « Résultat du CI », qui regroupe tous les autres.
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+# Une nouvelle poussée sur la même PR annule la vérification précédente.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Le dépôt est public : le CI ne peut que lire.
+permissions:
+  contents: read
+
+jobs:
+  nom-branche:
+    name: Nom de branche
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier le nom de la branche
+        env:
+          CIBLE: ${{ github.base_ref }}
+          SOURCE: ${{ github.head_ref }}
+        run: bash .github/scripts/verifier-branche.sh "$CIBLE" "$SOURCE"
+
+  fichiers-interdits:
+    name: Fichiers interdits
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Chercher secrets, audio, modèles, livres et gros fichiers
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: bash .github/scripts/verifier-fichiers.sh "$BASE"
+
+  python:
+    name: Python (${{ matrix.partie }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        partie: [web, etl, ia]
+    defaults:
+      run:
+        working-directory: ${{ matrix.partie }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ${{ matrix.partie }}/requirements*.txt
+
+      - name: Installer les dépendances
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff pytest
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt; fi
+
+      - name: Style et erreurs (ruff)
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Vérifications Django
+        if: matrix.partie == 'web'
+        env:
+          DJANGO_SECRET_KEY: cle-de-ci-sans-valeur
+          DJANGO_DEBUG: "false"
+        run: |
+          if [ -f manage.py ]; then
+            python manage.py check
+          else
+            echo "Pas encore de projet Django."
+          fi
+
+      - name: Tests (pytest)
+        run: |
+          if find . -name 'test_*.py' -o -name '*_test.py' | grep -q .; then
+            pytest
+          else
+            echo "Pas encore de tests dans ${{ matrix.partie }}/."
+          fi
+
+  docker-compose:
+    name: Docker Compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Valider le fichier docker-compose
+        run: |
+          if [ -f infra/docker-compose.yml ]; then
+            cp .env.example .env
+            docker compose -f infra/docker-compose.yml config --quiet
+          else
+            echo "Pas encore de docker-compose."
+          fi
+
+  resultat:
+    name: Résultat du CI
+    if: always()
+    needs: [nom-branche, fichiers-interdits, python, docker-compose]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tous les contrôles sont passés
+        if: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+        run: echo "CI réussi."
+      - name: Au moins un contrôle a échoué
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          echo "::error::Au moins un contrôle a échoué : voir les autres étapes du CI."
+          exit 1

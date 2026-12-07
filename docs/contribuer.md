@@ -38,6 +38,23 @@ Ce sont les dossiers et le fichier `CODEOWNERS` qui séparent les équipes.
 
 Les règles appliquées sur GitHub sont décrites dans [regles-github.md](regles-github.md).
 
+## CI (vérifications automatiques)
+À chaque PR vers `dev` ou `main`, GitHub lance [.github/workflows/ci.yml](../.github/workflows/ci.yml) :
+- **Nom de branche** : vers `dev`, le format `<partie>/<type>/<fonctionnalité>/<personne>` ;
+  vers `main`, uniquement depuis `dev` ;
+- **Fichiers interdits** : secrets (`.env`), audio, poids de modèles, livres EPUB, bases de données,
+  dossiers de données, fichiers de plus de 5 Mo ;
+- **Python** (web, etl, ia) : style et erreurs avec `ruff` (règles dans `ruff.toml`), tests avec `pytest`,
+  et `manage.py check` pour Django ;
+- **Docker Compose** : le fichier de `infra/` est valide.
+
+Une PR ne peut être fusionnée que si **Résultat du CI** est vert. Avant de pousser, on peut lancer
+dans le dossier de sa partie :
+
+```bash
+ruff check . && ruff format --check . && pytest
+```
+
 ## Roadmap par équipe
 Chaque équipe met à jour le `ROADMAP.md` de son dossier (`web/`, `etl/`, `ia/`) dans la même PR que le
 travail : ce qui est fait, ce qui est en cours, ce qui reste à faire, ce qui bloque.
