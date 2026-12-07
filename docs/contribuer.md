@@ -31,10 +31,12 @@ Ce sont les dossiers et le fichier `CODEOWNERS` qui séparent les équipes.
   - ou de l'administrateur du dépôt.
 - On ne valide jamais sa propre PR (GitHub l'interdit).
 - Une modification qui touche deux parties (ex. un contrat et le web qui l'utilise) passe dans **une seule** PR.
+- Après la fusion, supprimer la branche de tâche (bouton **Delete branch** de la PR).
 
 ## Passer en version stable (PR de `dev` vers `main`)
 - Quand un ensemble est stable, une PR de `dev` vers `main`.
 - **Deux approbations** de personnes différentes sont nécessaires.
+- Fusionner avec **Create a merge commit**, et **ne pas supprimer `dev`** après la fusion.
 
 Les règles appliquées sur GitHub sont décrites dans [regles-github.md](regles-github.md).
 
