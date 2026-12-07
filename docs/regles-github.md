@@ -65,9 +65,16 @@ Dépôt → **Settings → Rules → Rulesets → New branch ruleset**. Deux rè
 
 ## 4. Réglages généraux conseillés
 **Settings → General → Pull Requests** :
-- cocher **Automatically delete head branches** (les branches courtes disparaissent après fusion).
+- laisser **Automatically delete head branches** **décoché** : sinon GitHub efface `dev` après chaque PR de
+  `dev` vers `main` (la règle « Restrict deletions » ne l'empêche pas quand un admin fusionne).
+  Les branches de tâche se suppriment à la main, avec le bouton **Delete branch** de la PR fusionnée ;
+- ne garder que **Allow merge commits** (décocher squash et rebase) : une fusion « Squash » de `dev`
+  vers `main` donnerait deux historiques différents.
 
-**Settings → Code security** :
-- activer **Secret scanning** et **Push protection** (gratuits pour un dépôt public : bloquent un push
-  contenant une clé) ;
-- activer **Dependabot alerts**.
+**Settings → Security and quality → Advanced Security** :
+- **Dependency graph**, **Dependabot alerts** et **Malware alerts** : activés ;
+- **Secret Protection** et **Push protection** : activés (gratuits pour un dépôt public : bloquent un
+  push contenant une clé connue) ;
+- **Dependabot security updates** et **Grouped security updates** : désactivés pour l'instant. Ils
+  ouvrent des PR depuis des branches `dependabot/…` vers `main`, que le CI refuse ; à revoir quand il y
+  aura du code.
