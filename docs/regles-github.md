@@ -8,13 +8,12 @@ Les équipes GitHub n'existent que dans une **organisation**.
 
 1. github.com → « + » en haut à droite → **New organization**.
 2. Dans l'organisation : **Teams → New team**, trois équipes :
-   `equipe-web`, `equipe-data`, `equipe-ia`. Y ajouter les personnes (une fois qu'elles ont accepté
+   `web`, `data`, `ia` (visibilité **Visible**). Y ajouter les personnes (une fois qu'elles ont accepté
    l'invitation dans l'organisation).
 3. Transférer le dépôt dans l'organisation : dépôt → **Settings → General → Danger Zone → Transfer**.
    Les anciens liens sont redirigés.
 4. Donner aux trois équipes l'accès **Write** au dépôt : **Settings → Collaborators and teams**.
-5. Dans `.github/CODEOWNERS`, remplacer les propriétaires par `@<organisation>/equipe-…` (gardés en
-   commentaire dans le fichier).
+5. `.github/CODEOWNERS` désigne ces équipes : `@BS-Marseille/web`, `@BS-Marseille/data`, `@BS-Marseille/ia`.
 
 ## 2. Dépôt public
 Le dépôt est **public** : c'est ce qui permet d'avoir les règles de protection avec l'offre gratuite
