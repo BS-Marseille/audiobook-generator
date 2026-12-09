@@ -17,6 +17,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!ia/src/lib/
 lib64/
 parts/
 sdist/
