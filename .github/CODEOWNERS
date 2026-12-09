@@ -1,21 +1,14 @@
 # Qui doit relire quoi. Sur GitHub, la DERNIÈRE ligne qui correspond à un fichier l'emporte.
-# Une seule approbation parmi les propriétaires listés suffit : l'autre membre de l'équipe ou l'administrateur.
-#
-# Les équipes n'existent qu'une fois le dépôt dans une organisation (voir docs/regles-github.md).
-# Cible, en remplaçant <organisation> :
-#   /web/        @<organisation>/equipe-web  @Damien-13
-#   /etl/        @<organisation>/equipe-data @Damien-13
-#   /ia/         @<organisation>/equipe-ia   @Damien-13
-#   /contracts/  @<organisation>/equipe-web @<organisation>/equipe-data @<organisation>/equipe-ia @Damien-13
-#   /infra/      @Damien-13
+# Une seule approbation parmi les propriétaires listés suffit : un autre membre de l'équipe ou l'administrateur.
+# Les équipes doivent être « Visible » et avoir l'accès Write au dépôt pour être reconnues ici.
 
 # Par défaut (racine, docs, .github…)
 *            @Damien-13
 
-/web/        @Damien-13
-/etl/        @Damien-13
-/ia/         @Damien-13
-/contracts/  @Damien-13
+/web/        @BS-Marseille/web  @Damien-13
+/etl/        @BS-Marseille/data @Damien-13
+/ia/         @BS-Marseille/ia   @Damien-13
+/contracts/  @BS-Marseille/web @BS-Marseille/data @BS-Marseille/ia @Damien-13
 /infra/      @Damien-13
 
 # Ce fichier lui-même : seul l'administrateur du dépôt le modifie.
