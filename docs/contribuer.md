@@ -61,6 +61,14 @@ ruff check . && ruff format --check . && pytest
 Chaque équipe met à jour le `ROADMAP.md` de son dossier (`web/`, `etl/`, `ia/`) dans la même PR que le
 travail : ce qui est fait, ce qui est en cours, ce qui reste à faire, ce qui bloque.
 
+## Licence et contributions
+Le code est publié sous la licence [PolyForm Strict 1.0.0](../LICENSE), au nom de Damien Molinieres.
+Les membres du projet sont autorisés à modifier le code dans ce dépôt pour y contribuer.
+
+En proposant une contribution (commit, branche ou PR), vous acceptez qu'elle soit publiée sous la
+licence du projet, et que Damien Molinieres puisse l'utiliser, la modifier et la distribuer sous toute
+licence, y compris une licence commerciale. Vous gardez votre nom dans l'historique.
+
 ## Ce qui ne va jamais dans le dépôt
 - les secrets (`.env`) : seul `.env.example` est commité ;
 - les poids des modèles et les fichiers audio ;
