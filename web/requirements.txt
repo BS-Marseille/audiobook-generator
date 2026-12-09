@@ -1,1 +1,2 @@
 # Dépendances de la partie web (Django) — à compléter par l'équipe dev.
+Django==6.1.4
