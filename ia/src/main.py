@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import sys
 from pathlib import Path
 
 if __package__:
@@ -19,10 +18,9 @@ def main() -> None:
     cli.add_argument("source", type=Path)
     cli.add_argument("--output", type=Path, default=Path("segments_annotated.json"))
     cli.add_argument("--strip-incises", action="store_true", help="Retrait après annotation LLM")
-    cli.add_argument("--python", default=sys.executable)
+    cli.add_argument("--base-url", help="API locale OpenAI ; Jan par défaut, Ollama possible")
     cli.add_argument("--model", default=DEFAULT_MODEL)
     cli.add_argument("--scene-words", type=int, default=1000)
-    cli.add_argument("--batch-size", type=int, default=1)
     cli.add_argument("--timeout", type=int, default=1200)
     args = cli.parse_args()
     if args.source.resolve() == args.output.resolve():
@@ -30,10 +28,9 @@ def main() -> None:
     segments = annotate_text(
         args.source.read_text(encoding="utf-8"),
         strip_incises=args.strip_incises,
-        python=args.python,
+        base_url=args.base_url,
         model=args.model,
         scene_words=args.scene_words,
-        batch_size=args.batch_size,
         timeout=args.timeout,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -43,7 +40,7 @@ def main() -> None:
     args.output.with_name("annotation_rapport.json").write_text(
         json.dumps(
             {
-                "processus_llm_termine": True,
+                "annotation_llm_terminee": True,
                 "strip_incises": args.strip_incises,
                 "sortie": str(args.output),
             },

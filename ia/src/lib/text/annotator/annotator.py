@@ -1,16 +1,13 @@
-"""Étape 2 : annotations JSON diff, puis arrêt du processus MLX avant sauvegarde."""
+"""Annotation du texte par une API LLM locale, avec validation stricte du JSON."""
 
 import copy
 import json
-import os
-import subprocess
 import sys
-import tempfile
 import time
 from collections.abc import Callable, Collection
-from pathlib import Path
 from typing import Any
 
+from ...api.llm import adresse_api, completion, modele_api, preparer_ollama
 from .lexicon import PRESETS, incise_supprimable
 from .segmenter import Segment, parse
 
@@ -246,137 +243,67 @@ def verifier_avec_reprise(
     return corrigee
 
 
-def worker(jobs: Path, destination: Path, model_id: str, batch_size: int) -> None:
-    """Charge le modèle local dans le processus enfant et écrit ses réponses JSON."""
-    # Ces imports et les poids restent exclusivement dans ce processus enfant.
-    import mlx.core as mx
-    from huggingface_hub import snapshot_download
-    from mlx_lm import load
-    from mlx_lm.generate import batch_generate
-    from mlx_lm.sample_utils import make_sampler
-
-    local = Path(model_id)
-    if not local.is_dir():
-        local = Path(
-            snapshot_download(
-                model_id,
-                local_files_only=True,
-                allow_patterns=["*.json", "*.safetensors", "*.model"],
-            )
-        )
-    scenes = lire_json(jobs.read_text(encoding="utf-8"))
-    model, tokenizer = load(str(local))
-    reponses, rejets = [], []
-    mx.random.seed(42)
-    for a in range(0, len(scenes), batch_size):
-        lot = scenes[a : a + batch_size]
-        tokens = [
-            tokenizer.apply_chat_template(
-                prompt(s), tokenize=True, add_generation_prompt=True, enable_thinking=False
-            )
-            for s in lot
-        ]
-        limites = [max(256, min(4096, 96 * len(s["ids"]) + 64)) for s in lot]
-        result = batch_generate(
-            model, tokenizer, tokens, max_tokens=limites, sampler=make_sampler(temp=TEMPERATURE)
-        )
-        for scene, texte, limite in zip(lot, result.texts, limites, strict=True):
-
-            def regenerer(messages: list[dict[str, str]], limite: int = limite) -> str:
-                entree = tokenizer.apply_chat_template(
-                    messages, tokenize=True, add_generation_prompt=True, enable_thinking=False
-                )
-                return batch_generate(
-                    model,
-                    tokenizer,
-                    [entree],
-                    max_tokens=limite,
-                    sampler=make_sampler(temp=TEMPERATURE),
-                ).texts[0]
-
-            try:
-                texte = verifier_avec_reprise(scene, texte, regenerer)
-            except ValueError as erreur:
-                rejets.append({"ids": scene["ids"], "motif": str(erreur), "reponse": texte})
-                print(
-                    f"Réponse rejetée : ids {scene['ids']} lus en neutre.",
-                    file=sys.stderr,
-                    flush=True,
-                )
-                texte = '{"annotations":[]}'
-            reponses.append(texte)
-        mx.clear_cache()
-        print(f"Scènes annotées : {len(reponses)}/{len(scenes)}", flush=True)
-    destination.write_text(
-        json.dumps({"reponses": reponses, "rejets": rejets}, ensure_ascii=False), encoding="utf-8"
-    )
-    # Aucun serveur persistant : la fin du processus libère ses allocations GPU.
-
-
 def annotate_segments(
     segments: list[Segment],
     *,
-    python: str = sys.executable,
     model: str = DEFAULT_MODEL,
-    batch_size: int = 1,
+    base_url: str | None = None,
+    api_key: str | None = None,
     scene_words: int = 1000,
     timeout: int = 1200,
 ) -> tuple[list[Segment], dict[str, Any], dict[str, Any]]:
-    """Résout NEED_LLM sans retirer les incises ni réécrire le texte.
+    """Résout les dialogues via une API locale compatible OpenAI.
 
-    Renvoie (segments, diff, rapport). Les émotions explicites sont conservées.
-    Les réponses encore invalides après une reprise sont résolues en neutre
-    et consignées dans le rapport. Aucun modèle n'est chargé sans cible LLM.
-    python désigne l'interpréteur équipé de MLX ; model doit être en cache local.
-
-    Raises:
-        ValueError: Si les segments ou les paramètres de scène sont invalides.
-        subprocess.CalledProcessError: Si le processus enfant échoue.
-        subprocess.TimeoutExpired: Si le processus enfant dépasse timeout.
+    Renvoie (segments, diff, rapport), sans retirer les incises. Ollama est
+    préparé uniquement si son URL locale est explicitement choisie. Jan, par
+    défaut, doit déjà fonctionner. Une erreur réseau remonte ; un JSON du modèle invalide
+    garde la reprise unique et le repli neutre existants.
     """
-    if not 1 <= timeout <= 1200 or batch_size < 1:
-        raise ValueError("timeout : 1–1200 secondes ; batch_size : au moins 1")
+    if not 1 <= timeout <= 1200:
+        raise ValueError("timeout : 1–1200 secondes")
     original = copy.deepcopy(segments)
     scenes = construire_scenes(original, scene_words)
-    debut = time.monotonic()
+    base_url = adresse_api(base_url)
+    modele = modele_api(model, base_url)
     reponses, rejets = [], []
     if scenes:
-        with tempfile.TemporaryDirectory(prefix="annotation-") as temporaire:
-            jobs, resultat = Path(temporaire) / "jobs.json", Path(temporaire) / "reponses.json"
-            jobs.write_text(json.dumps(scenes, ensure_ascii=False), encoding="utf-8")
-            commande = [
-                str(python),
-                "-m",
-                f"{Path(__file__).parent.name}.worker",
-                "_worker",
-                str(jobs),
-                str(resultat),
-                model,
-                str(batch_size),
-            ]
-            environnement = dict(
-                os.environ,
-                HF_HUB_OFFLINE="1",
-                HF_DATASETS_OFFLINE="1",
-                PYTHONDONTWRITEBYTECODE="1",
+        preparer_ollama(modele, base_url, api_key)
+    debut = time.monotonic()
+    for scene in scenes:
+        limite = max(256, min(4096, 96 * len(scene["ids"]) + 64))
+
+        def generer(messages: list[dict[str, str]], limite: int = limite) -> str:
+            restant = timeout - (time.monotonic() - debut)
+            if restant <= 0:
+                raise TimeoutError("Délai d'annotation LLM dépassé")
+            return completion(
+                messages,
+                model=modele,
+                base_url=base_url,
+                api_key=api_key,
+                max_tokens=limite,
+                timeout=restant,
             )
-            environnement["PYTHONPATH"] = os.pathsep.join(
-                filter(
-                    None, [str(Path(__file__).resolve().parents[1]), os.environ.get("PYTHONPATH")]
-                )
-            )
-            subprocess.run(commande, env=environnement, check=True, timeout=timeout)
-            paquet = lire_json(resultat.read_text(encoding="utf-8"))
-            reponses, rejets = paquet["reponses"], paquet["rejets"]
+
+        texte = generer(prompt(scene))
+        try:
+            texte = verifier_avec_reprise(scene, texte, generer)
+        except ValueError as erreur:
+            rejets.append({"ids": scene["ids"], "motif": str(erreur), "reponse": texte})
+            print(f"Réponse rejetée : ids {scene['ids']} lus en neutre.", file=sys.stderr)
+            texte = '{"annotations":[]}'
+        reponses.append(texte)
     sortie, diff = appliquer(original, scenes, reponses, rejets)
     rapport = {
         "modele": model,
+        "modele_api": modele,
+        "base_url": base_url,
         "temperature": TEMPERATURE,
         "scenes": len(scenes),
         "resolus": sum(len(s["ids"]) for s in scenes),
         "non_neutres": len(diff["annotations"]),
         "secondes": round(time.monotonic() - debut, 3),
-        "processus_llm_termine": True,
+        "annotation_llm_terminee": True,
         "rejets": rejets,
         "ids_repli_neutre": sorted({identifiant for r in rejets for identifiant in r["ids"]}),
     }
@@ -435,10 +362,10 @@ def annotate_text(
     strip_incises: bool = False,
     *,
     resolver: Callable[[list[Segment]], list[Segment]] | None = None,
-    python: str = sys.executable,
     model: str = DEFAULT_MODEL,
+    base_url: str | None = None,
+    api_key: str | None = None,
     scene_words: int = 1000,
-    batch_size: int = 1,
     timeout: int = 1200,
 ) -> list[Segment]:
     """Annote un texte français et renvoie ses segments JSON prêts pour la lecture.
@@ -449,11 +376,11 @@ def annotate_text(
             narratives sont conservées et les répliques compatibles sont réunies.
         resolver: Alternative au LLM ; reçoit une copie de tous les segments et
             résout uniquement NEED_LLM, sans modifier texte, types ni IDs.
-        python: Interpréteur du processus enfant, avec mlx-lm installé.
-        model: Identifiant du modèle en cache local, ou chemin vers ses poids.
+        model: Identifiant du modèle ; le 4B par défaut correspond à qwen3:4b sur Ollama.
+        base_url: URL OpenAI locale, ou OPENAI_BASE_URL ; Jan par défaut.
+        api_key: Clé du serveur, ou OPENAI_API_KEY ; aucune clé cloud requise.
         scene_words: Budget de mots par scène, avec trois segments de contexte.
-        batch_size: Nombre de scènes par lot LLM, au moins 1.
-        timeout: Durée maximale du processus LLM, entre 1 et 1200 secondes.
+        timeout: Budget des requêtes LLM, entre 1 et 1200 secondes, hors installation.
 
     Returns:
         Liste de dicts id, type, text, emotion ; IDs consécutifs à partir de 1,
@@ -462,8 +389,9 @@ def annotate_text(
     Raises:
         TypeError: Si text n’est pas une chaîne ou strip_incises un booléen.
         ValueError: Si le contrat des segments, du resolver ou des scènes est violé.
-        subprocess.CalledProcessError: Si le processus LLM échoue.
-        subprocess.TimeoutExpired: Si le processus LLM dépasse timeout.
+        ConnectionError: Si le serveur choisi n'est pas accessible.
+        RuntimeError: Si le serveur renvoie une erreur HTTP ou un format inexploitable.
+        TimeoutError: Si les requêtes LLM dépassent timeout.
     """
     if type(strip_incises) is not bool:
         raise TypeError("strip_incises doit être un booléen")
@@ -472,10 +400,10 @@ def annotate_text(
         if resolver is None:
             resultat, _, _ = annotate_segments(
                 segments,
-                python=python,
                 model=model,
+                base_url=base_url,
+                api_key=api_key,
                 scene_words=scene_words,
-                batch_size=batch_size,
                 timeout=timeout,
             )
         else:
