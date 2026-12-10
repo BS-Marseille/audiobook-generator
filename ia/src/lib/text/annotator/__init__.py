@@ -2,11 +2,9 @@
 
 from builtins import TypeError, ValueError
 
-from .annotator import DEFAULT_MODEL, annotate_segments
+from .annotator import DEFAULT_MODEL, annotate_segments, annotate_text, finaliser
 from .lexicon import PRESETS
-from .pipeline import annotate_text, finaliser
-from .segmenter import parse
-from .types import Emotion, Segment, SegmentType
+from .segmenter import Emotion, Segment, SegmentType, parse
 
 __all__ = [
     "DEFAULT_MODEL",

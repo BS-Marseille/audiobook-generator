@@ -12,10 +12,23 @@ ia/
 │       ├── api/                      # Clients des modèles distants
 │       ├── audio/                    # Traitement audio à venir
 │       └── quality/                  # Contrôles qualité à venir
+├── data/lexique_incises.json         # Données du lexique
 ├── tests/                            # 46 tests CPU
 ├── temp/                             # Essais historiques, conservés localement
 └── requirements.txt
 ```
+
+Dans `text/annotator/`, chaque fichier a un rôle :
+
+- `annotator.py` : annotation et fonction publique `annotate_text`.
+- `segmenter.py` : découpage du texte et définition d’un segment.
+- `lexicon.py` : règles qui utilisent le lexique stocké dans `data/`.
+- `worker.py` : processus LLM séparé, pour libérer sa mémoire une fois terminé.
+- `__init__.py` : imports publics.
+
+Il n’y a ni fichier `pipeline.py`, ni marqueur d’empaquetage, ni second point
+d’entrée. `src/main.py` lit le fichier source et écrit le résultat ; les autres
+briques peuvent appeler directement `annotate_text`.
 
 Le module d’annotation prend du texte brut et renvoie des segments structurés.
 Il ne produit aucun audio. Aucun changement du parseur, du lexique, des prompts

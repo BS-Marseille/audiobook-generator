@@ -5,9 +5,8 @@ import inspect
 import unittest
 from unittest.mock import patch
 
-from src.lib.text.annotator import annotate_text
+from src.lib.text.annotator import annotate_text, finaliser
 from src.lib.text.annotator.annotator import construire_scenes, formater_scene
-from src.lib.text.annotator.pipeline import finaliser
 
 SCENE = """La porte grinça.
 Paul répondit à voix basse :
@@ -36,7 +35,7 @@ class PipelineTests(unittest.TestCase):
                 return segments, {}, {}
 
             with patch(
-                "src.lib.text.annotator.pipeline.annotate_segments", side_effect=repondre
+                "src.lib.text.annotator.annotator.annotate_segments", side_effect=repondre
             ) as appel:
                 annotate_text("« Bonjour. »", **({"model": modele} if modele else {}))
                 self.assertEqual(

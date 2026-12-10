@@ -1,12 +1,24 @@
 """Sépare narration, répliques et incises sans retirer de mots prononcés."""
 
-import argparse
-import json
 import re
-from pathlib import Path
+from typing import Literal, TypedDict
 
 from .lexicon import APRES, AVANT, INTERNE, emotion_incise
-from .types import Segment
+
+Emotion = Literal[
+    "neutre", "colere", "chuchotement", "tristesse", "joie", "peur", "tension", "ironie", "hurle"
+]
+SegmentType = Literal["narration", "dialogue", "incise"]
+
+
+class Segment(TypedDict):
+    """Segment JSON ; NEED_LLM n'existe qu'avant la résolution des dialogues."""
+
+    id: int
+    type: SegmentType
+    text: str
+    emotion: Emotion | Literal["NEED_LLM"]
+
 
 BALISES = re.compile(r"«|»|(?m:^[ \t]*—)|\r?\n[ \t]*\r?\n")
 PONCTUATION = re.compile(r"[,.!?…]")
@@ -118,21 +130,3 @@ def parse(text: str) -> list[Segment]:
     for i, emotions in indices.items():
         segments[i]["emotion"] = emotions[0] if len(set(emotions)) == 1 else "NEED_LLM"
     return segments
-
-
-def main() -> None:
-    """Écrit les segments pré-LLM dans un fichier JSON."""
-    cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("source", type=Path)
-    cli.add_argument("--output", type=Path, default=Path("segments.json"))
-    args = cli.parse_args()
-    if args.source.resolve() == args.output.resolve():
-        cli.error("La sortie doit être différente du texte source.")
-    segments = parse(args.source.read_text(encoding="utf-8"))
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    temporaire = args.output.with_name(args.output.name + ".tmp")
-    temporaire.write_text(json.dumps(segments, ensure_ascii=False, indent=2) + "\n")
-    temporaire.replace(args.output)
-    print(
-        f"{len(segments)} segments ; {sum(s['emotion'] == 'NEED_LLM' for s in segments)} à annoter."
-    )

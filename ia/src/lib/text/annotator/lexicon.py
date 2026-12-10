@@ -8,7 +8,9 @@ from pathlib import Path
 PRESETS = frozenset(
     {"neutre", "colere", "chuchotement", "tristesse", "joie", "peur", "tension", "ironie", "hurle"}
 )
-LEXIQUE = json.loads(Path(__file__).with_name("lexique_incises.json").read_text())
+LEXIQUE = json.loads(
+    (Path(__file__).resolve().parents[4] / "data" / "lexique_incises.json").read_text()
+)
 NEGATION = re.compile(r"\b(?:ne|pas|sans|guère|nullement|jamais|non)\b|\bn'", re.I)
 INVERSION = re.compile(r"(?:-t)?-(?:ils|elles|il|elle|je|tu|nous|vous)\b", re.I)
 MOTS = re.compile(r"\w+(?:['’-]\w+)*")
