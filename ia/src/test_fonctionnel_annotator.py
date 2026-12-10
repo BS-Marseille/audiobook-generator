@@ -2,10 +2,13 @@
 
 import argparse
 import json
+import os
 
 if __package__:
+    from .lib.api.llm import adresse_api, charger_configuration
     from .lib.text.annotator import DEFAULT_MODEL, PRESETS, Segment, annotate_text, parse
 else:
+    from lib.api.llm import adresse_api, charger_configuration
     from lib.text.annotator import DEFAULT_MODEL, PRESETS, Segment, annotate_text, parse
 
 TEXTE = """La porte grinça.
@@ -52,18 +55,18 @@ def verifier(segments: list[Segment], attendus: list[tuple[str, str, str | None]
 
 def main() -> None:
     """Exécute les deux formats avec le vrai LLM et affiche leurs segments JSON."""
+    charger_configuration()
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--base-url", help="API locale OpenAI ; Jan par défaut, Ollama possible")
-    cli.add_argument("--model", default=DEFAULT_MODEL)
+    cli.add_argument("--model", default=os.environ.get("OPENAI_MODEL") or DEFAULT_MODEL)
     args = cli.parse_args()
     if not any(s["emotion"] == "NEED_LLM" for s in parse(TEXTE)):
         raise AssertionError("Le texte fonctionnel doit exercer la résolution LLM")
-    print(f"Modèle : {args.model}\nAPI : {args.base_url or 'Jan local'}\n\n{TEXTE}", flush=True)
+    base_url = adresse_api(args.base_url)
+    print(f"Modèle : {args.model}\nAPI : {base_url}\n\n{TEXTE}", flush=True)
     for nom, retrait, attendus in [("Roman", False, ROMAN), ("Dramatisation", True, DRAMATISATION)]:
         print(f"\n{nom} — strip_incises={retrait}", flush=True)
-        segments = annotate_text(
-            TEXTE, strip_incises=retrait, model=args.model, base_url=args.base_url
-        )
+        segments = annotate_text(TEXTE, strip_incises=retrait, model=args.model, base_url=base_url)
         print(json.dumps(segments, ensure_ascii=False, indent=2), flush=True)
         verifier(segments, attendus)
     print("\nTest fonctionnel réussi : deux formats, schéma et émotions explicites vérifiés.")

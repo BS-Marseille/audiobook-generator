@@ -1,3 +1,5 @@
-# Le client HTTP et le traitement du texte utilisent uniquement la bibliothèque standard.
+# Chargement du .env commun situé à la racine du dépôt.
+python-dotenv>=1.0
+# Le client HTTP et le traitement du texte utilisent la bibliothèque standard.
 # Jan sert le modèle local par défaut, sans dépendance MLX dans le projet.
 # Ollama peut être préparé automatiquement si son URL est explicitement choisie.

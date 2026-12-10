@@ -1,4 +1,4 @@
-"""Client OpenAI local et préparation d'Ollama, sans dépendance Python externe."""
+"""Configuration commune, client OpenAI local et préparation optionnelle d'Ollama."""
 
 import json
 import os
@@ -13,20 +13,34 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from dotenv import load_dotenv
+
+ENV_FILE = Path(__file__).resolve().parents[4] / ".env"
 DEFAULT_BASE_URL = "http://127.0.0.1:1337/v1"
 OLLAMA_BASE_URL = "http://127.0.0.1:11434/v1"
 OLLAMA_URLS = {OLLAMA_BASE_URL, "http://localhost:11434/v1"}
 JAN_URLS = {DEFAULT_BASE_URL, "http://localhost:1337/v1"}
-MODELES_OLLAMA = {"mlx-community/Qwen3-4B-4bit": "qwen3:4b"}
+MODELES_OLLAMA = {
+    "mlx-community/Qwen3-4B-4bit": "qwen3:4b",
+    "Qwen3-4B-4bit": "qwen3:4b",
+}
+
+
+def charger_configuration() -> None:
+    """Charge le .env commun sans remplacer les variables déjà définies dans le terminal."""
+    load_dotenv(ENV_FILE, override=False)
 
 
 def adresse_api(base_url: str | None = None) -> str:
     """Renvoie l'URL choisie, OPENAI_BASE_URL ou le serveur Jan local par défaut."""
+    charger_configuration()
     return (base_url or os.environ.get("OPENAI_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
 
 
 def modele_api(model: str, base_url: str) -> str:
-    """Traduit le nom du 4B pour Ollama ; les autres serveurs gardent leur identifiant."""
+    """Traduit le nom logique du 4B pour les serveurs locaux ; garde les autres identifiants."""
+    if base_url in JAN_URLS and model in MODELES_OLLAMA:
+        return "Qwen3-4B-4bit"
     return MODELES_OLLAMA.get(model, model) if base_url in OLLAMA_URLS else model
 
 
@@ -38,6 +52,7 @@ def requete_json(
     timeout: float = 1200,
 ) -> dict[str, Any]:
     """Échange du JSON ; une erreur réseau ou HTTP remonte sans repli neutre."""
+    charger_configuration()
     headers = {"Content-Type": "application/json"}
     cle = os.environ.get("OPENAI_API_KEY", "") if api_key is None else api_key
     if cle:

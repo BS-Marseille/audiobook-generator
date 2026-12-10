@@ -3,6 +3,7 @@
 Tenue par l'équipe. À mettre à jour dans la même PR que le travail.
 
 ## Fait
+- 2026-12-10 — Configuration Jan ajoutée au .env.example commun à la racine. Chargement du .env local par python-dotenv dans les scripts IA, sans écraser les variables du terminal ; modèle configurable et priorité des arguments conservée.
 - 2026-12-10 — Appel LLM via API locale compatible OpenAI dans lib/api/llm.py. Jan/MLX par défaut ; préparation automatique d’Ollama et de Qwen3 4B uniquement sur choix explicite de son URL locale. Plus de worker MLX ni de dépendances moteur dans le projet. Règles et prompts préservés ; format GGUF Ollama distingué du modèle MLX.
 - 2026-12-10 — Simplification : lexique dans data/, fonctions de coordination regroupées dans annotator.py, types définis avec les segments, un seul main.py. Retrait de pipeline.py, types.py, __main__.py et py.typed ; logique et prompts conservés.
 - 2026-12-10 — Module texte dans src/lib/text/annotator, point d’entrée src/main.py et test fonctionnel voisin utilisant le vrai 4B. Architecture IA conservée, sans empaquetage. Suite de 46 tests sous tests/, environnement Conda existant et sélection d’un autre Python possible.

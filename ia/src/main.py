@@ -2,11 +2,14 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 if __package__:
+    from .lib.api.llm import charger_configuration
     from .lib.text.annotator import DEFAULT_MODEL, annotate_text
 else:
+    from lib.api.llm import charger_configuration
     from lib.text.annotator import DEFAULT_MODEL, annotate_text
 
 __all__ = ["annotate_text", "main"]
@@ -14,12 +17,13 @@ __all__ = ["annotate_text", "main"]
 
 def main() -> None:
     """Annote un fichier texte et écrit les segments JSON."""
+    charger_configuration()
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("source", type=Path)
     cli.add_argument("--output", type=Path, default=Path("segments_annotated.json"))
     cli.add_argument("--strip-incises", action="store_true", help="Retrait après annotation LLM")
     cli.add_argument("--base-url", help="API locale OpenAI ; Jan par défaut, Ollama possible")
-    cli.add_argument("--model", default=DEFAULT_MODEL)
+    cli.add_argument("--model", default=os.environ.get("OPENAI_MODEL") or DEFAULT_MODEL)
     cli.add_argument("--scene-words", type=int, default=1000)
     cli.add_argument("--timeout", type=int, default=1200)
     args = cli.parse_args()

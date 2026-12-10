@@ -1,15 +1,20 @@
 """Contrat HTTP local et préparation du moteur, sans installation pendant les tests."""
 
 import json
+import os
+import tempfile
 import threading
 import unittest
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from src.lib.api.llm import (
     DEFAULT_BASE_URL,
     OLLAMA_BASE_URL,
+    adresse_api,
+    charger_configuration,
     completion,
     installer_ollama,
     modele_api,
@@ -62,6 +67,15 @@ def enveloppe(texte):
 
 
 class APITests(unittest.TestCase):
+    def setUp(self):
+        # Les tests HTTP n'utilisent jamais la configuration ou les secrets du poste.
+        configuration = patch(f"{API}.charger_configuration")
+        configuration.start()
+        self.addCleanup(configuration.stop)
+        environnement = patch.dict(os.environ, {}, clear=True)
+        environnement.start()
+        self.addCleanup(environnement.stop)
+
     def test_demande_de_reflexion_desactivee_sans_changer_le_prompt(self):
         messages = [{"role": "user", "content": "Texte inchangé"}]
         for url, cle, valeur in [
@@ -131,9 +145,11 @@ class APITests(unittest.TestCase):
 
 
 class InstallationTests(unittest.TestCase):
-    def test_modele_4b_traduit_uniquement_pour_ollama(self):
+    def test_modele_4b_traduit_pour_chaque_serveur_local(self):
         self.assertEqual(modele_api(DEFAULT_MODEL, OLLAMA_BASE_URL), "qwen3:4b")
-        self.assertEqual(modele_api(DEFAULT_MODEL, "http://127.0.0.1:1337/v1"), DEFAULT_MODEL)
+        self.assertEqual(modele_api("Qwen3-4B-4bit", OLLAMA_BASE_URL), "qwen3:4b")
+        self.assertEqual(modele_api(DEFAULT_MODEL, DEFAULT_BASE_URL), "Qwen3-4B-4bit")
+        self.assertEqual(modele_api(DEFAULT_MODEL, "http://127.0.0.1:9000/v1"), DEFAULT_MODEL)
 
     def test_serveur_et_modele_existants_ne_sont_pas_reinstalles(self):
         with (
@@ -192,6 +208,63 @@ class InstallationTests(unittest.TestCase):
                 self.assertEqual(telechargement.call_args.args[0], "https://ollama.com/" + suffixe)
                 self.assertEqual(execution.call_args.args[0][0], interpreteur)
                 self.assertTrue(execution.call_args.kwargs["check"])
+
+
+class ConfigurationTests(unittest.TestCase):
+    def setUp(self):
+        temporaire = tempfile.TemporaryDirectory()
+        self.addCleanup(temporaire.cleanup)
+        self.env = Path(temporaire.name) / ".env"
+        self.env.write_text(
+            'OPENAI_BASE_URL="http://127.0.0.1:1337/v1"\n'
+            "OPENAI_API_KEY='cle-fictive'\n"
+            "OPENAI_MODEL=mon-4b\n"
+            "DJANGO_DEBUG=true\n"
+        )
+        configuration = patch(f"{API}.ENV_FILE", self.env)
+        configuration.start()
+        self.addCleanup(configuration.stop)
+        environnement = patch.dict(os.environ, {}, clear=True)
+        environnement.start()
+        self.addCleanup(environnement.stop)
+
+    def test_charge_la_configuration_commune(self):
+        charger_configuration()
+        self.assertEqual(os.environ["OPENAI_API_KEY"], "cle-fictive")
+        self.assertEqual(os.environ["OPENAI_MODEL"], "mon-4b")
+        self.assertEqual(os.environ["DJANGO_DEBUG"], "true")
+        self.assertEqual(adresse_api(), DEFAULT_BASE_URL)
+
+    def test_terminal_et_arguments_prioritaires_sur_le_fichier(self):
+        os.environ["OPENAI_API_KEY"] = "depuis-terminal"
+        os.environ["OPENAI_BASE_URL"] = "http://localhost:9000/v1"
+        charger_configuration()
+        self.assertEqual(os.environ["OPENAI_API_KEY"], "depuis-terminal")
+        self.assertEqual(adresse_api(), "http://localhost:9000/v1")
+        self.assertEqual(adresse_api("http://localhost:9001/v1"), "http://localhost:9001/v1")
+
+    def test_absence_du_fichier_ne_cree_pas_de_configuration(self):
+        self.env.unlink()
+        charger_configuration()
+        self.assertNotIn("OPENAI_API_KEY", os.environ)
+        self.assertEqual(adresse_api(), DEFAULT_BASE_URL)
+
+    def test_script_utilise_le_modele_du_env_et_accepte_une_surcharge(self):
+        from src.main import main
+
+        source = self.env.parent / "source.txt"
+        sortie = self.env.parent / "segments.json"
+        source.write_text("Texte de vérification.")
+        for options, attendu in [([], "mon-4b"), (["--model", "autre-4b"], "autre-4b")]:
+            with self.subTest(options=options):
+                arguments = ["main.py", str(source), "--output", str(sortie), *options]
+                with (
+                    patch("sys.argv", arguments),
+                    patch("src.main.annotate_text", return_value=[]) as appel,
+                ):
+                    main()
+                self.assertEqual(appel.call_args.kwargs["model"], attendu)
+                self.assertEqual(json.loads(sortie.read_text()), [])
 
 
 if __name__ == "__main__":

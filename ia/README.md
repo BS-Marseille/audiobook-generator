@@ -21,25 +21,37 @@ ia/
 ## Démarrer avec Jan
 
 Python 3.11 ou supérieur, dans Conda ou un venv classique. Le projet utilise
-uniquement la bibliothèque standard : aucun SDK OpenAI, MLX ou PyTorch à installer.
+la bibliothèque standard et `python-dotenv` pour la configuration : aucun SDK
+OpenAI, MLX ou PyTorch à installer dans le projet.
 
 1. Dans Jan, sélectionner le modèle local **mlx-community/Qwen3-4B-4bit** côté MLX
    sur Mac Apple Silicon. [Référence exacte du modèle](https://huggingface.co/mlx-community/Qwen3-4B-4bit).
 2. Dans Settings > Local API Server, sélectionner ce modèle et démarrer le serveur.
-3. Si Jan exige une clé, définir `OPENAI_API_KEY` dans le terminal qui lance le projet.
-   Ne pas placer la clé dans le code ou la commiter.
-4. Depuis `ia/` :
+3. Utiliser le **seul `.env` situé à la racine du dépôt**, commun avec Django et la
+   base de données. Le créer une fois depuis `.env.example` s’il n’existe pas,
+   puis compléter `OPENAI_BASE_URL`, `OPENAI_API_KEY` et `OPENAI_MODEL`.
+   Le modèle `.env.example` contient uniquement des valeurs fictives ; `.env`
+   est ignoré par Git. Garder les paramètres déjà utilisés par les autres briques.
+4. Installer la dépendance de configuration, puis lancer depuis `ia/` :
 
 ```bash
+python -m pip install -r requirements.txt
 python src/main.py source.txt --output segments.json
 ```
+
+Les deux scripts IA chargent automatiquement ce `.env`, même lancés depuis un
+autre dossier. Les options `--model` et `--base-url` sont prioritaires, puis les
+variables déjà exportées dans le terminal, puis les valeurs du `.env`, puis les
+défauts du code. `OPENAI_MODEL` sélectionne le modèle pour ces scripts ; un appel
+Python direct peut le choisir explicitement avec `model=`.
 
 L’adresse par défaut est `http://127.0.0.1:1337/v1`. Le client envoie le format
 OpenAI `POST /chat/completions`. Aucun autre moteur n’est installé ni lancé pour
 cette configuration. Jan gère le chargement du modèle et son accélération ; le
 projet ne gère plus d’environnement Python dédié au LLM.
 
-L’identifiant exposé par Jan peut différer du nom Hugging Face : dans ce cas,
+Pour Jan local, le nom logique `mlx-community/Qwen3-4B-4bit` est traduit en
+`Qwen3-4B-4bit`, l’identifiant exposé par ton serveur. Si cet identifiant diffère,
 utiliser `--model IDENTIFIANT_DANS_JAN`. `--base-url` ou `OPENAI_BASE_URL` permettent
 de choisir une autre adresse. Le client demande `enable_thinking=false` au serveur
 Jan. Si le moteur ne reprend pas ce réglage, désactiver la réflexion du modèle
