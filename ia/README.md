@@ -29,7 +29,8 @@ OpenAI, MLX ou PyTorch à installer dans le projet.
 2. Dans Settings > Local API Server, sélectionner ce modèle et démarrer le serveur.
 3. Utiliser le **seul `.env` situé à la racine du dépôt**, commun avec Django et la
    base de données. Le créer une fois depuis `.env.example` s’il n’existe pas,
-   puis compléter `OPENAI_BASE_URL`, `OPENAI_API_KEY` et `OPENAI_MODEL`.
+   puis compléter `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` et, si nécessaire,
+   `OPENAI_MAX_TOKENS` (budget total de réflexion et de réponse).
    Le modèle `.env.example` contient uniquement des valeurs fictives ; `.env`
    est ignoré par Git. Garder les paramètres déjà utilisés par les autres briques.
 4. Installer la dépendance de configuration, puis lancer depuis `ia/` :
@@ -53,9 +54,17 @@ projet ne gère plus d’environnement Python dédié au LLM.
 Pour Jan local, le nom logique `mlx-community/Qwen3-4B-4bit` est traduit en
 `Qwen3-4B-4bit`, l’identifiant exposé par ton serveur. Si cet identifiant diffère,
 utiliser `--model IDENTIFIANT_DANS_JAN`. `--base-url` ou `OPENAI_BASE_URL` permettent
-de choisir une autre adresse. Le client demande `enable_thinking=false` au serveur
-Jan. Si le moteur ne reprend pas ce réglage, désactiver la réflexion du modèle
-dans Jan pour conserver le mode de génération utilisé jusqu’ici.
+de choisir une autre adresse. Le raisonnement du modèle est autorisé. Si Jan renvoie
+un bloc `<think>…</think>` au début du contenu, le client sépare ce bloc **uniquement
+s’il est complet**, puis transmet la réponse finale au validateur JSON inchangé.
+Si la réflexion est déjà dans un champ séparé de l’API, seul `content` est utilisé.
+
+`OPENAI_MAX_TOKENS=4096` dans le `.env` règle le budget de sortie total, réflexion
+incluse. Une réflexion coupée, une fin par limite de tokens ou l’absence de réponse
+finale provoquent une erreur : augmenter le budget si nécessaire. Aucun JSON n’est
+extrait d’un texte arbitraire, aucune clôture ni correction n’est inventée. Les
+messages système et utilisateur restent inchangés. Le raisonnement peut aider,
+mais sa présence ne valide pas à elle seule la qualité des émotions.
 
 Documentation : [serveur Jan](https://docs.jan.ai/desktop/api-server) et
 [moteur MLX de Jan](https://docs.jan.ai/desktop/local-engine/mlx).
@@ -83,8 +92,8 @@ charge : voir les [matériels pris en charge](https://docs.ollama.com/gpu).
 Le modèle logique par défaut reste `mlx-community/Qwen3-4B-4bit`. Pour Ollama local,
 le client traduit cet identifiant en `qwen3:4b` (Qwen3 4B, GGUF Q4_K_M). Les poids
 GGUF diffèrent des poids MLX : la qualité émotionnelle et les temps doivent être
-comparés. Le rapport distingue `modele` et `modele_api`. La réflexion est désactivée
-sur Ollama via `reasoning_effort="none"`. Le serveur gère désormais la mémoire du
+comparés. Le rapport distingue `modele` et `modele_api`. La réflexion est autorisée
+sur Ollama via `reasoning_effort="medium"`. Le serveur gère désormais la mémoire du
 modèle ; la fin de l’annotation ne signifie pas l’arrêt du serveur.
 
 ## Appel réutilisable

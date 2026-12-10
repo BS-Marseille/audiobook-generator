@@ -270,7 +270,7 @@ def annotate_segments(
         preparer_ollama(modele, base_url, api_key)
     debut = time.monotonic()
     for scene in scenes:
-        limite = max(256, min(4096, 96 * len(scene["ids"]) + 64))
+        limite = max(2048, min(8192, 96 * len(scene["ids"]) + 1024))
 
         def generer(messages: list[dict[str, str]], limite: int = limite) -> str:
             restant = timeout - (time.monotonic() - debut)

@@ -19,6 +19,7 @@ from src.lib.api.llm import (
     installer_ollama,
     modele_api,
     preparer_ollama,
+    reponse_finale,
 )
 from src.lib.text.annotator import DEFAULT_MODEL, annotate_segments, annotate_text, parse
 from src.lib.text.annotator.annotator import construire_scenes, prompt
@@ -76,17 +77,65 @@ class APITests(unittest.TestCase):
         environnement.start()
         self.addCleanup(environnement.stop)
 
-    def test_demande_de_reflexion_desactivee_sans_changer_le_prompt(self):
+    def test_reflexion_autorisee_sans_changer_le_prompt(self):
         messages = [{"role": "user", "content": "Texte inchangé"}]
         for url, cle, valeur in [
-            (DEFAULT_BASE_URL, "chat_template_kwargs", {"enable_thinking": False}),
-            (OLLAMA_BASE_URL, "reasoning_effort", "none"),
+            (DEFAULT_BASE_URL, "chat_template_kwargs", {"enable_thinking": True}),
+            (OLLAMA_BASE_URL, "reasoning_effort", "medium"),
         ]:
             with self.subTest(url=url):
                 with patch(f"{API}.requete_json", return_value=enveloppe("{}")[1]) as api:
                     completion(messages, model="mon-4b", base_url=url)
                 self.assertEqual(api.call_args.args[1][cle], valeur)
                 self.assertEqual(api.call_args.args[1]["messages"], messages)
+
+    def test_reflexion_inline_separee_du_json_final(self):
+        texte = '<think>{"annotations":[{"id":999}]} sert seulement de réflexion.</think>\n'
+        texte += '{"annotations":[]}'
+        with serveur_local([enveloppe(texte)]) as (url, _):
+            self.assertEqual(completion([], model="mon-4b", base_url=url), '{"annotations":[]}')
+
+    def test_reflexion_dans_un_champ_separe_ne_modifie_pas_le_contenu(self):
+        statut, corps = enveloppe('{"annotations":[]}')
+        corps["choices"][0]["message"]["reasoning_content"] = "Réflexion du modèle"
+        with serveur_local([(statut, corps)]) as (url, _):
+            self.assertEqual(completion([], model="mon-4b", base_url=url), '{"annotations":[]}')
+
+    def test_reflexion_incomplete_ou_sans_reponse_finale_refusee(self):
+        for texte in [
+            "<think>Réflexion coupée",
+            "<think>Réflexion</think>",
+            "<think>Premier bloc</think><think>Deuxième bloc</think>{}",
+        ]:
+            with self.subTest(texte=texte), self.assertRaises(RuntimeError):
+                reponse_finale(texte)
+
+    def test_arret_par_limite_de_tokens_refuse_meme_un_json_apparemment_valide(self):
+        statut, corps = enveloppe('{"annotations":[]}')
+        corps["choices"][0]["finish_reason"] = "length"
+        with serveur_local([(statut, corps)]) as (url, _):
+            with self.assertRaisesRegex(RuntimeError, "tronquée"):
+                annotate_text("« Bonjour. »", base_url=url)
+
+    def test_texte_final_malforme_non_repare_et_budget_configurable(self):
+        with patch.dict(os.environ, {"OPENAI_MAX_TOKENS": "4096"}):
+            texte = "<think>Réflexion</think>texte qui n'est pas du JSON"
+            with serveur_local([enveloppe(texte)]) as (url, appels):
+                self.assertEqual(
+                    completion([], model="mon-4b", base_url=url), "texte qui n'est pas du JSON"
+                )
+        self.assertEqual(appels[0]["body"]["max_tokens"], 4096)
+        # Le client ne cherche pas un objet JSON à l'intérieur d'une réponse arbitraire.
+        self.assertEqual(
+            reponse_finale('Préambule {"annotations":[]}'), 'Préambule {"annotations":[]}'
+        )
+
+    def test_budget_invalide_refuse_avant_tout_appel(self):
+        for valeur in ["beaucoup", "0", "-1"]:
+            with self.subTest(valeur=valeur), patch.dict(os.environ, {"OPENAI_MAX_TOKENS": valeur}):
+                with patch(f"{API}.requete_json") as api, self.assertRaises(ValueError):
+                    completion([], model="mon-4b", base_url=DEFAULT_BASE_URL)
+                api.assert_not_called()
 
     def test_format_openai_messages_et_authentification(self):
         messages = [{"role": "user", "content": "Émotion française ?"}]
@@ -108,7 +157,11 @@ class APITests(unittest.TestCase):
                 ]
             }
         )
-        with serveur_local([enveloppe("invalide"), enveloppe(valide)]) as (url, appels):
+        reponses = [
+            enveloppe("<think>Réflexion terminée</think>invalide"),
+            enveloppe("<think>Réflexion terminée</think>" + valide),
+        ]
+        with serveur_local(reponses) as (url, appels):
             resultat = annotate_text("« Bonjour. »", base_url=url)
         self.assertEqual(resultat[0]["emotion"], "tension")
         self.assertEqual(

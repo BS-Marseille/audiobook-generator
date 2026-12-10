@@ -33,7 +33,7 @@ cp .env.example .env   # puis remplir les valeurs
 ```
 
 Le `.env` à la racine est commun aux briques du projet. Les paramètres Jan de la
-partie IA (`OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL`) figurent aussi dans
+partie IA (`OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_MAX_TOKENS`) figurent aussi dans
 `.env.example` ; les scripts IA les chargent automatiquement. Conserver les
 valeurs Django et de base de données déjà configurées.
 

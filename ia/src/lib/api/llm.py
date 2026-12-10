@@ -85,32 +85,55 @@ def completion(
     model: str,
     base_url: str,
     api_key: str | None = None,
-    max_tokens: int = 1024,
+    max_tokens: int = 2048,
     timeout: float = 1200,
 ) -> str:
-    """Appelle POST /chat/completions et renvoie le texte, sans changer les messages."""
+    """Renvoie la réponse finale après la réflexion éventuelle, sans changer les messages."""
+    charger_configuration()
+    try:
+        budget = int(os.environ.get("OPENAI_MAX_TOKENS") or max_tokens)
+    except ValueError:
+        raise ValueError("OPENAI_MAX_TOKENS doit être un entier positif") from None
+    if budget < 1:
+        raise ValueError("OPENAI_MAX_TOKENS doit être un entier positif")
     donnees = {
         "model": model,
         "messages": messages,
         "stream": False,
         "temperature": 0.0,
         "seed": 42,
-        "max_tokens": max_tokens,
+        "max_tokens": budget,
     }
     if base_url in OLLAMA_URLS:
-        donnees["reasoning_effort"] = "none"
+        donnees["reasoning_effort"] = "medium"
     elif base_url in JAN_URLS:
-        donnees["chat_template_kwargs"] = {"enable_thinking": False}
+        donnees["chat_template_kwargs"] = {"enable_thinking": True}
     resultat = requete_json(
         base_url + "/chat/completions", donnees, api_key=api_key, timeout=timeout
     )
     try:
-        contenu = resultat["choices"][0]["message"]["content"]
+        choix = resultat["choices"][0]
+        contenu = choix["message"]["content"]
     except (KeyError, IndexError, TypeError) as erreur:
         raise RuntimeError("Réponse API invalide : choices[0].message.content attendu") from erreur
+    if choix.get("finish_reason") == "length":
+        raise RuntimeError("Réponse LLM tronquée ; augmentez OPENAI_MAX_TOKENS")
     if not isinstance(contenu, str) or not contenu.strip():
         raise RuntimeError("Réponse API invalide : contenu textuel vide ou absent")
-    return contenu
+    return reponse_finale(contenu)
+
+
+def reponse_finale(contenu: str) -> str:
+    """Sépare uniquement un bloc <think> initial et complet ; le JSON reste à valider."""
+    texte = contenu.strip()
+    if texte.startswith("<think>"):
+        _, fermeture, texte = texte[len("<think>") :].partition("</think>")
+        if not fermeture:
+            raise RuntimeError("Réflexion LLM incomplète ; augmentez OPENAI_MAX_TOKENS")
+        texte = texte.strip()
+        if not texte or texte.startswith("<think>"):
+            raise RuntimeError("Le LLM n'a pas fourni de réponse finale après sa réflexion")
+    return texte
 
 
 def executable_ollama() -> str | None:
