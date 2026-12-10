@@ -1,1 +1,4 @@
-# Dépendances du service IA — à compléter par l'équipe IA.
+# Le parseur et le pipeline CPU utilisent uniquement la bibliothèque standard.
+# Moteur LLM local sur Mac Apple Silicon ; aucune dépendance audio.
+mlx-lm>=0.32.2; sys_platform == "darwin" and platform_machine == "arm64"
+huggingface-hub; sys_platform == "darwin" and platform_machine == "arm64"

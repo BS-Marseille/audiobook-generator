@@ -1,0 +1,5 @@
+# Règles communes ; les essais historiques restent hors du code actif.
+extend = "../ruff.toml"
+# lib/ contient ici le code source, malgré l'exclusion Python générique de Git.
+respect-gitignore = false
+extend-exclude = ["temp/**", "models/**", "checkpoints/**"]

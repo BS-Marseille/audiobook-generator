@@ -1,1 +1,2 @@
-Ici se trouveront les tests du code de la partie IA.
+46 tests unitaires du module src/lib/text/annotator, exécutables depuis ia/.
+Test fonctionnel réel : python src/test_fonctionnel_annotator.py (depuis ia/).
