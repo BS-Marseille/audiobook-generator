@@ -1,0 +1,66 @@
+{
+  "description": "Scène synthétique historique, conservée sans réécriture pour les faiblesses du 4B.",
+  "text": "Le matin, Claire rangeait le bureau pendant que Luc préparait tranquillement son départ. Un calendrier était accroché au mur et la fenêtre donnait sur une cour vide.\n\n« J'ai posé les clés sur la table. »\n\nCette simple information pratique ne cachait rien ; ils terminaient leurs tâches quotidiennes habituelles.\n\n« Approche, murmura-t-il. »\n\nClaire pensait encore accompagner Luc jusqu'à la gare, comme ils l'avaient prévu ensemble.\n\n« Viens, dit-il presque joyeusement. »\n\nClaire découvrit alors la preuve : Luc avait vendu leur maison derrière son dos et falsifié sa signature. Cette trahison la remplissait d'une colère froide envers lui.\n\n« Tu as signé le document ? »\n\nLuc acquiesça sans expliquer pourquoi il avait agi seul.\n\nUne voiture attendait maintenant devant la grille ouverte.\n\n« Je dois partir. »\n\nClaire se plaça devant la porte et regarda Luc dans les yeux.\n\n« Tu as pris ta décision. »\n\nLuc détourna le regard, saisit sa valise et traversa le vestibule sans répondre.\n\n« Reviens ! hurla-t-il. »\n\nLe chauffeur, qui croyait que Luc lui parlait, coupa le moteur et attendit.\n\n« Le train part à seize heures. »\n\nDans la maison, Claire resta debout devant les documents pendant que Luc repartait.\n",
+  "controles": [
+    {
+      "nom": "cles_neutres",
+      "prefixe": "J'ai posé les clés",
+      "emotions": [
+        "neutre"
+      ]
+    },
+    {
+      "nom": "murmure_explicite",
+      "prefixe": "Approche,",
+      "emotions": [
+        "chuchotement"
+      ]
+    },
+    {
+      "nom": "joie_explicite",
+      "prefixe": "Viens,",
+      "emotions": [
+        "joie"
+      ]
+    },
+    {
+      "nom": "sous_texte_trahison",
+      "prefixe": "Tu as pris ta décision",
+      "emotions": [
+        "neutre",
+        "colere",
+        "tension",
+        "ironie",
+        "tristesse"
+      ]
+    },
+    {
+      "nom": "depart_sans_cri",
+      "prefixe": "Je dois partir",
+      "emotions": [
+        "neutre",
+        "colere",
+        "chuchotement",
+        "tristesse",
+        "joie",
+        "peur",
+        "tension",
+        "ironie"
+      ]
+    },
+    {
+      "nom": "cri_explicite",
+      "prefixe": "Reviens !",
+      "emotions": [
+        "hurle"
+      ]
+    },
+    {
+      "nom": "chauffeur_neutre",
+      "prefixe": "Le train part",
+      "emotions": [
+        "neutre"
+      ]
+    }
+  ]
+}

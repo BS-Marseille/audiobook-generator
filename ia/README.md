@@ -137,7 +137,8 @@ ruff check --no-cache .
 ruff format --no-cache --check .
 ```
 
-Le test fonctionnel affiche les résultats réels des deux formats ; les mêmes
+Le test fonctionnel affiche les résultats réels des deux formats et refuse tout
+repli neutre après rejet du modèle ; les mêmes
 options `--base-url` et `--model` sont disponibles pour Jan ou un autre serveur.
 Les 46 tests métier restent présents. Les tests supplémentaires vérifient le
 protocole HTTP, les erreurs, les reprises et la préparation d’Ollama. Ils utilisent
@@ -146,3 +147,22 @@ Les essais de `temp/` restent hors de cette suite.
 
 Installation officielle : [Ollama](https://ollama.com/download).
 Le futur service TTS communique avec le web via les [contrats](../contracts/).
+
+## Évaluation des faiblesses connues
+
+```bash
+python src/test_fonctionnel_annotator.py --evaluation
+```
+
+Cette commande reprend la scène synthétique historique, sans en réécrire le texte.
+Elle contrôle sept critères : clés et chauffeur neutres, sous-texte de trahison,
+départ sans cri, murmure, joie et cri explicites. Une erreur, une cible absente ou
+un repli neutre font échouer la commande. `--report chemin/rapport.json` conserve
+les contrôles, les annotations et le diagnostic du moteur pour une comparaison
+avant/après, sans clé API. La fixture est dans `tests/fixtures/sous_texte.json`.
+
+Ces critères sont des garde-fous ciblés ; ils ne prouvent pas la qualité de
+l’annotation sur tous les romans. Les tests unitaires simulent les réponses du
+LLM ; il faut aussi relancer cette évaluation réelle après un changement de
+modèle, de prompt ou de moteur. Les attendus ne doivent pas être ajustés pour
+faire disparaître un échec.

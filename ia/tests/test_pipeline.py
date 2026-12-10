@@ -2,11 +2,14 @@
 
 import copy
 import inspect
+import json
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from src.lib.text.annotator import annotate_text, finaliser
 from src.lib.text.annotator.annotator import construire_scenes, formater_scene
+from src.test_fonctionnel_annotator import verifier_rapport
 
 SCENE = """La porte grinça.
 Paul répondit à voix basse :
@@ -140,6 +143,34 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             finaliser(segments, True)
         self.assertEqual(finaliser(segments), segments)
+
+
+class ControleFonctionnelTests(unittest.TestCase):
+    def test_repli_neutre_ne_valide_pas_le_test_fonctionnel(self):
+        for champ, valeur in [("rejets", [{"ids": [1]}]), ("ids_repli_neutre", [1])]:
+            with self.subTest(champ=champ), self.assertRaisesRegex(AssertionError, "repli neutre"):
+                verifier_rapport({"resolus": 1, champ: valeur})
+        verifier_rapport({"resolus": 1, "rejets": [], "ids_repli_neutre": []})
+
+    def test_absence_de_resolution_llm_ne_valide_pas_le_test(self):
+        with self.assertRaisesRegex(AssertionError, "pas exercé le LLM"):
+            verifier_rapport({"resolus": 0, "rejets": []})
+
+    def test_cas_historiques_exercent_le_llm_et_conservent_le_contexte(self):
+        chemin = Path(__file__).parent / "fixtures/sous_texte.json"
+        fixture = json.loads(chemin.read_text(encoding="utf-8"))
+        from src.lib.text.annotator import parse
+
+        segments = parse(fixture["text"])
+        for prefixe in ["J'ai posé les clés", "Le train part", "Tu as pris ta décision"]:
+            with self.subTest(prefixe=prefixe):
+                cible = next(s for s in segments if s["text"].startswith(prefixe))
+                self.assertEqual(cible["emotion"], "NEED_LLM")
+        piege = next(s for s in segments if s["text"].startswith("Tu as pris ta décision"))
+        scene = next(s for s in construire_scenes(segments) if piege["id"] in s["ids"])
+        self.assertTrue(
+            any("falsifié sa signature" in s["text"] for s in scene["segments"] + scene["context"])
+        )
 
 
 if __name__ == "__main__":
